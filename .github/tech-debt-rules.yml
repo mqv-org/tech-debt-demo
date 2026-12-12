@@ -1,0 +1,143 @@
+version: "1.0"
+scope: repository
+merge_behavior: additive_only
+
+repo_context:
+  language: java
+  java_version: "1.8"
+  build_tool: maven
+  architecture_style: layered_or_hexagonal
+  directory_structure:
+    source_root: src/main/java
+    test_root: src/test/java
+    resources_root: src/main/resources
+    api_specs:
+      - src/main/resources/openapi.yaml
+      - src/main/resources/swagger.yaml
+    documentation:
+      - README.md
+      - docs/
+  conventions:
+    - Respetar convenciones de Java 8 (uso idiomático de Optional, Streams con cuidado de legibilidad y try-with-resources).
+    - Mantener pom.xml y dependencias limpias sin duplicar versiones o plugins innecesarios.
+    - Propagar o registrar identificadores de correlación (por ejemplo MDC correlationId / traceId) en capas de entrada, servicios y clientes externos.
+    - No exponer secretos, tokens, contraseñas o datos sensibles en logs ni excepciones.
+
+extra_rules:
+  # ==========================================================
+  # 1. DISEÑO Y CÓDIGO BLANDO (JAVA 8 / MAVEN)
+  # ==========================================================
+  - id: REPO-JAVA8-DES-001
+    category: design_and_soft_code
+    title: Uso inseguro o redundante de Optional en Java 8
+    severity: medium
+    description: >
+      Detectar uso de Optional.get() sin verificación previa, Optional como campo de clase
+      o parámetro de método, o cadenas Optional.isPresent() + get() evitables.
+    detection_criteria:
+      - Llamadas a Optional.get() sin isPresent()/orElse/orElseThrow previo.
+      - Campos o argumentos de métodos tipados como Optional.
+    remediation_hint: >
+      Reemplazar por orElse, orElseGet o orElseThrow, y evitar Optional en atributos o firmas públicas.
+    estimated_complexity_default: low
+
+  - id: REPO-JAVA8-DES-002
+    category: design_and_soft_code
+    title: Streams de Java 8 difíciles de leer o con efectos secundarios
+    severity: low
+    description: >
+      Identificar pipelines de Stream anidados o extensos con lógica compleja o mutación
+      de estado externo dentro de forEach/map/filter.
+    detection_criteria:
+      - Streams con múltiples niveles anidados o efectos colaterales sobre colecciones/variables externas.
+    remediation_hint: >
+      Extraer predicados o mapeos a métodos privados con nombre claro o usar bucles explícitos si mejora la claridad.
+    estimated_complexity_default: low
+
+  # ==========================================================
+  # 2. DOCUMENTACIÓN Y CONOCIMIENTO (MAVEN / JAVA)
+  # ==========================================================
+  - id: REPO-JAVA8-DOC-001
+    category: documentation_and_knowledge
+    title: Documentación desalineada con comandos Maven o versión de Java 8
+    severity: medium
+    description: >
+      Detectar referencias en README.md o docs/ a comandos mvn, perfiles, propiedades o
+      versiones de JDK que no coinciden con pom.xml o la configuración actual del proyecto.
+    detection_criteria:
+      - Comandos Maven, perfiles (-P), propiedades o versiones de Java documentadas que no existen o difieren en pom.xml.
+    remediation_hint: >
+      Alinear los comandos Maven, perfiles y requisitos de Java 8 con pom.xml.
+    estimated_complexity_default: low
+
+  - id: REPO-JAVA8-DOC-002
+    category: documentation_and_knowledge
+    title: Javadoc o contratos de métodos públicos desactualizados
+    severity: low
+    description: >
+      Detectar Javadoc en clases, interfaces o métodos públicos cuyos parámetros, retornos o
+      excepciones declaradas no coinciden con la firma o comportamiento actual.
+    detection_criteria:
+      - Etiquetas @param, @return o @throws obsoletas o contradictorias respecto al método en Java.
+    remediation_hint: >
+      Actualizar el Javadoc para reflejar fielmente los parámetros, retornos y excepciones vigentes.
+    estimated_complexity_default: low
+
+  # ==========================================================
+  # 3. CALIDAD DE TESTS Y CASOS BORDE (MAVEN / JAVA 8)
+  # ==========================================================
+  - id: REPO-JAVA8-TST-001
+    category: test_quality_and_edge_cases
+    title: Pruebas unitarias en src/test/java sin casos de colecciones vacías, nulos o límites
+    severity: high
+    description: >
+      Detectar tests en src/test/java que cubren solo el caso feliz y omiten entradas nulas,
+      colecciones/strings vacíos o límites de parámetros en lógica de negocio Java.
+    detection_criteria:
+      - Métodos de negocio o validadores con ramas condicionales o manejo de colecciones sin tests de vacío/nulo/límite.
+    remediation_hint: >
+      Agregar casos de prueba en src/test/java para entradas nulas, vacías y valores límite.
+    estimated_complexity_default: low
+
+  - id: REPO-JAVA8-TST-002
+    category: test_quality_and_edge_cases
+    title: Exceso de mocks en pruebas de componentes Java
+    severity: medium
+    description: >
+      Detectar tests unitarios que mockean demasiadas dependencias internas o verifican
+      interacciones frágiles en lugar de validar el resultado o estado esperado.
+    detection_criteria:
+      - Gran cantidad de mocks sobre colaboradores internos o verificaciones rígidas de invocaciones internas.
+    remediation_hint: >
+      Reducir mocks a fronteras externas y enfocar las aserciones en el comportamiento y resultado del componente.
+    estimated_complexity_default: medium
+
+  # ==========================================================
+  # 4. OBSERVABILIDAD Y DIAGNÓSTICO (JAVA 8)
+  # ==========================================================
+  - id: REPO-JAVA8-OBS-001
+    category: observability_and_diagnostics
+    title: Bloques catch o finally que ocultan errores o rompen recursos en Java 8
+    severity: high
+    description: >
+      Detectar bloques catch vacíos, con printStackTrace() sin logger adecuado, o cierre manual
+      de recursos (InputStream, OutputStream, Connection, Reader/Writer) sin try-with-resources.
+    detection_criteria:
+      - catch vacío o solo con e.printStackTrace() sin log contextualizado ni propagación controlada.
+      - Recursos AutoCloseable/Closeable cerrados manualmente o sin try-with-resources.
+    remediation_hint: >
+      Usar try-with-resources cuando aplique y registrar o propagar la excepción con contexto de diagnóstico.
+    estimated_complexity_default: low
+
+  - id: REPO-JAVA8-OBS-002
+    category: observability_and_diagnostics
+    title: Logs en Java sin contexto de operación o correlación
+    severity: medium
+    description: >
+      Detectar llamadas a logger (SLF4J, Log4j, java.util.logging) en flujos relevantes sin
+      identificadores de operación/correlación o datos clave del contexto.
+    detection_criteria:
+      - Mensajes de error o advertencia genéricos sin IDs clave (ej. orderId, userId, correlationId/traceId) ni contexto.
+    remediation_hint: >
+      Incluir identificadores relevantes y contexto de operación en el mensaje o MDC sin loguear datos sensibles.
+    estimated_complexity_default: low
