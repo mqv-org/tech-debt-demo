@@ -18,7 +18,6 @@ jobs:
   tech-debt-scan:
     uses: mqv-org/org-tech-debt-standards/.github/workflows/reusable-tech-debt-schedule.yml@main
     with:
-      owner: ${{ github.repository_owner }}
       target_branch: ${{ github.event.inputs.branch || 'master' }}
       dry_run: ${{ github.event.inputs.dry_run }}
     secrets:
