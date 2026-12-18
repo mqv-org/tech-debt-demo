@@ -1,0 +1,27 @@
+name: Tech Debt Scheduled Scan
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Rama definitiva a auditar"
+        required: true
+        default: "main"
+      dry_run:
+        description: "Simulación sin crear tickets en Jira (true/false)"
+        required: false
+        default: ""
+
+jobs:
+  tech-debt-scan:
+    uses: ${{ github.repository_owner }}/org-tech-debt-standards/.github/workflows/reusable-tech-debt-schedule.yml@main
+    with:
+      target_branch: ${{ github.event.inputs.branch || 'main' }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+    secrets:
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      ORG_RULES_TOKEN: ${{ secrets.ORG_RULES_TOKEN }}
