@@ -8,7 +8,7 @@ on:
       branch:
         description: "Rama definitiva a auditar"
         required: true
-        default: "main"
+        default: "master"
       dry_run:
         description: "Simulación sin crear tickets en Jira (true/false)"
         required: false
