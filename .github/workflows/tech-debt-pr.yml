@@ -10,7 +10,8 @@ on:
 jobs:
   tech-debt:
     if: >
-      github.event_name == 'pull_request' ||
+      (github.event_name == 'pull_request' && contains(fromJson('["develop"]'), github.event.pull_request.base.ref)) 
+      ||
       (github.event_name == 'pull_request_review' &&
        github.event.review.state == 'approved' &&
        contains(fromJson('["main","master"]'), github.event.pull_request.base.ref))
