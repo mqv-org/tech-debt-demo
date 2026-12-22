@@ -52,13 +52,17 @@ public class TradeServiceImpl implements TradeService {
 	
 	@Override
 	public List<Trade> getAllByUserId(Long userId) {
-		Trade tradeFilter = new Trade();
-		User userFilter = new User();
-		userFilter.setId(userId);
-		tradeFilter.setUser(userFilter);
-		Example<Trade> filter = Example.of(tradeFilter);
-		
-		return tradeRepository.findAll(filter, Sort.by(Sort.Direction.ASC, "id"));
+		try {
+			Trade tradeFilter = new Trade();
+			User userFilter = new User();
+			userFilter.setId(userId);
+			tradeFilter.setUser(userFilter);
+			Example<Trade> filter = Example.of(tradeFilter);
+			
+			return tradeRepository.findAll(filter, Sort.by(Sort.Direction.ASC, "id"));
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 	}
 
 	@Override
