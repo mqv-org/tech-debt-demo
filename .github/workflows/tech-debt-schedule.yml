@@ -13,6 +13,18 @@ on:
         description: "Simulación sin crear tickets en Jira (true/false)"
         required: false
         default: ""
+      audit_category:
+        description: "Pilar a auditar (vacío/all para todos)"
+        required: false
+        type: choice
+        default: ""
+        options:
+          - ""
+          - "all"
+          - "design_and_soft_code"
+          - "documentation_and_knowledge"
+          - "test_quality_and_edge_cases"
+          - "observability_and_diagnostics"
 
 jobs:
   tech-debt-scan:
@@ -21,6 +33,7 @@ jobs:
     with:
       target_branch: ${{ github.event.inputs.branch || 'master' }}
       dry_run: ${{ github.event.inputs.dry_run }}
+      audit_category: ${{ inputs.audit_category }}
     secrets:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       JIRA_USER_EMAIL: ${{ secrets.JIRA_USER_EMAIL }}
